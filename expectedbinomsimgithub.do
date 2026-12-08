@@ -3,6 +3,8 @@
 
 clear
 
+set seed 2432598
+
 use "file1"
 
 save "file1", replace
@@ -34,16 +36,14 @@ forvalues x = 1(1)100 {
 	
 	
 	
-	gen observed = binomialp(n, grp1, 0.5)
-	gen exp1 = binomialp(n, round(n/2), 0.5)
-	gen exp2 = binomialp(n, round(n/2)+1, 0.5)
-	gen exp3 = binomialp(n, round(n/2)+2, 0.5)
-	gen exp4 = binomialp(n, round(n/2)+3, 0.5)
-	gen exp5 = binomialp(n, round(n/2)+4, 0.5)
-	gen exp6 = binomialp(n, round(n/2)+5, 0.5)
-	gen exp7 = binomialp(n, round(n/2)+6, 0.5)
-	gen exp8 = 1-(exp1+exp2+exp3+exp4+exp5+exp6+exp7)
-	
+	gen exp0 = cond(mod(n,2)==0, binomialp(n, n/2, 0.5), 0)
+	forvalues d = 1/6 {
+		gen exp`d' = cond(mod(n+`d',2)==0, 2*binomialp(n, (n+`d')/2, 0.5), 0)
+	}
+	egen exp_sum = rowtotal(exp0-exp6)
+	gen exp7plus = 1 - exp_sum   // probability of a difference of 7 or more
+	drop exp_sum
+
 	
 
 clear
@@ -52,7 +52,10 @@ use "file3"
 
 
 save "file3", replace
-
+use "file4", clear
+local ntrials = _N
+local reps = ceil(7300/`ntrials')   // FIX: enough repeats to reach the 7,300 trials in the paper (original 20(1)100 gave 81 x trials)
+clear
 
 forvalues x = 20(1)100 {
 	use "file4"
@@ -76,7 +79,7 @@ forvalues x = 20(1)100 {
 	}
 	
 	use "file3"
-	
+	keep in 1/7300
 	
 clear
 
@@ -92,16 +95,16 @@ forvalues x = 1(1)100 {
 	gen grp1 = rbinomial(ntot, 0.5)
 	gen grp2 = ntot-grp1
 	gen drop1 = rbinomial(grp1, withdrawal)
-	gen drop2 = rbinomial(ntot, withdrawal)
+	gen drop2 = rbinomial(grp2, withdrawal)
 	gen diff = abs(drop1-drop2)
 
 	
 	
-	save "file6", replace
+	save "file8", replace
 	
-	use "file7", replace
+	use "file7", clear
 	
-	append using "file6"
+	append using "file8"
 	
 	save "file7", replace
 	
