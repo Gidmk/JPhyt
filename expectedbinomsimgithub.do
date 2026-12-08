@@ -79,7 +79,7 @@ forvalues x = 20(1)100 {
 	}
 	
 	use "file3"
-	keep in 1/7300
+	keep in 1/6400
 	
 clear
 
